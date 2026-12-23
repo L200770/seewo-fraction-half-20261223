@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图形的 1/2 · 不规则分法</title>
+<style>
+  :root{
+    --ink:#1d2733; --ink2:#697585; --line:#e3e9f1;
+    --red:#cf5a4a; --blue:#3f6ba6; --green:#1f8a5c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -180px,#ffffff 0%,rgba(255,255,255,0) 72%),
+      linear-gradient(180deg,#f2f6fa 0%,#e6ecf3 100%);
+    background-attachment:fixed;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:18px 22px 14px;gap:12px;
+  }
+
+  header{text-align:center;max-width:900px;}
+  h1{margin:0 0 5px;font-size:clamp(21px,2.3vw,30px);font-weight:800;letter-spacing:.03em;
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 .06em;line-height:1.15;}
+  h1 em{font-style:normal;color:var(--red);}
+  /* 竖排分数 1/2 */
+  .frac{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:.66em;line-height:.96;color:var(--red);font-weight:800;letter-spacing:0;
+    margin:0 .2em;transform:translateY(.02em);}
+  .frac b{display:block;font-weight:800;padding:0 .2em .07em;border-bottom:2px solid currentColor;}
+  .frac i{display:block;font-style:normal;padding-top:.07em;}
+  .sub{margin:0;font-size:clamp(12px,1vw,14px);line-height:1.6;color:var(--ink2);}
+  .sub b{color:var(--red);font-weight:700;}
+
+  /* 三列：一列一种图形，图形上下竖着排 */
+  .cols{width:min(1060px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .col{display:flex;flex-direction:column;gap:9px;}
+  .col h2{margin:0;text-align:center;font-size:15px;font-weight:700;color:#5f6c7c;letter-spacing:.2em;}
+  .stack{display:flex;flex-direction:column;gap:10px;}
+
+  .card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:6px;cursor:pointer;
+    box-shadow:0 3px 8px rgba(16,26,42,.14),0 20px 36px -16px rgba(16,26,42,.72);
+    transition:transform .22s cubic-bezier(.2,.8,.3,1),box-shadow .22s,border-color .22s;
+    animation:rise .48s cubic-bezier(.2,.8,.3,1) backwards;}
+  .card:hover{transform:translateY(-3px);border-color:#c8d6e8;
+    box-shadow:0 6px 14px rgba(16,26,42,.18),0 28px 46px -18px rgba(16,26,42,.78);}
+  .card:active{transform:translateY(-1px) scale(.995);}
+  .card:focus-visible{outline:3px solid #9ec2ee;outline-offset:2px;}
+
+  .stage{height:clamp(120px,18.5vh,196px);display:flex;align-items:center;justify-content:center;}
+  .stage svg{height:100%;width:auto;max-width:100%;display:block;overflow:visible;}
+
+  /* 两块：填色加深，一眼看出是两块 */
+  .part{stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s,filter .3s;}
+  .part.p1{fill:#9dbcda;stroke:#22303f;}
+  .part.p2{fill:#5f88b5;stroke:#22303f;}
+  /* 点击时不换色，只让被翻的那块轻轻"抬起来" */
+  .card.live .p2{filter:drop-shadow(0 5px 7px rgba(18,30,48,.35));}
+
+  /* 原图轮廓（虚线），翻转时出现 */
+  .ghost{fill:none;stroke:#9aabbf;stroke-width:1.7;stroke-dasharray:6 6;stroke-linecap:round;
+    opacity:0;transition:opacity .38s ease;}
+  .card.live .ghost{opacity:1;}
+
+  /* 复核通过的小徽标：贴在卡片外角，不占框内 */
+  .stamp{position:absolute;right:-9px;top:-10px;background:#1f8a5c;color:#fff;
+    font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;
+    box-shadow:0 4px 10px rgba(20,60,40,.35);
+    opacity:0;transform:scale(.7) rotate(-6deg);pointer-events:none;white-space:nowrap;
+    transition:opacity .26s,transform .34s cubic-bezier(.2,1.6,.4,1);}
+  .card.done .stamp{opacity:1;transform:none;}
+
+  /* 省略号条 */
+  .more{width:min(1060px,100%);display:flex;align-items:center;justify-content:center;gap:13px;
+    padding:10px 20px;border:1.5px dashed #c9d8e8;border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(247,250,254,.9));}
+  .more .dots{display:flex;gap:8px;align-items:center;}
+  .more .dots i{width:10px;height:10px;border-radius:50%;background:#b7c8dc;display:block;
+    animation:breathe 2.4s ease-in-out infinite;}
+  .more .dots i:nth-child(2){animation-delay:.18s;}
+  .more .dots i:nth-child(3){animation-delay:.36s;}
+  @keyframes breathe{0%,100%{opacity:.45;transform:scale(.88);}50%{opacity:1;transform:scale(1.12);}}
+  .more span.txt{font-size:13px;color:#8b9aab;letter-spacing:.06em;}
+
+  .reset{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 15px;
+    font:inherit;font-size:12.5px;color:#66727f;cursor:pointer;transition:.18s;
+    box-shadow:0 1px 2px rgba(20,30,50,.05);}
+  .reset:hover{background:#f3f7fc;color:var(--ink);}
+
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+  @media(max-width:880px){
+    .cols{grid-template-columns:repeat(2,1fr);}
+    .stage{height:clamp(120px,22vh,180px);}
+  }
+  @media(max-width:560px){
+    body{padding:12px 10px;gap:9px;}
+    .cols{grid-template-columns:1fr;gap:12px;}
+    .more{flex-direction:column;gap:6px;padding:9px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>每一份都是<span class="frac"><b>1</b><i>2</i></span>吗？</h1>
+  <p class="sub">分法再歪，只要两份能完全重合，每一份就是它的<b>二分之一</b>。<b>点一下图形</b>试试。</p>
+</header>
+
+<main class="cols" id="cols"></main>
+
+<div class="more">
+  <span class="dots"><i></i><i></i><i></i></span>
+  <span class="txt">除此之外，还有很多很多种分法</span>
+</div>
+
+<button class="reset" id="reset">全部复原</button>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const f  = n => Math.round(n*100)/100;
+const sel = id => document.getElementById(id);
+
+function el(tag, attrs){
+  const e = document.createElementNS(NS, tag);
+  if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function toPath(pts){ return 'M' + pts.map(p => f(p[0]) + ',' + f(p[1])).join('L') + 'Z'; }
+function sample(fn, n){ const o=[]; for(let i=0;i<=n;i++) o.push(fn(i/n)); return o; }
+function bezier(p0,p1,p2,p3,t){
+  const u = 1-t;
+  return [ u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+           u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1] ];
+}
+function arcPts(cx,cy,r,a0,a1,n){
+  return sample(t=>{
+    const a = (a0 + (a1-a0)*t) * Math.PI/180;
+    return [cx + r*Math.cos(a), cy + r*Math.sin(a)];
+  }, n);
+}
+/* 半条曲线（边界点 → 中心）补成关于中心点对称的整条，保证两半面积相等 */
+function symmetric(half){
+  const out = half.map(p => p.slice());
+  for(let i = half.length - 2; i >= 0; i--) out.push([1-half[i][0], 1-half[i][1]]);
+  return out;
+}
+
+/* ---------- 分法曲线（归一化 0~1） ---------- */
+const CUTS = {
+  wave:  ()=>sample(t=>[.5 + .085*Math.sin(2*Math.PI*t), t], 64),
+  zline: ()=>symmetric([[.5,0],[.80,.30],[.5,.5]]),
+  stair: ()=>symmetric([[.5,0],[.5,.22],[.74,.22],[.74,.5],[.5,.5]]),
+  zig:   ()=>symmetric([[.16,0],[.27,.10],[.22,.14],[.34,.24],[.29,.28],[.40,.36],[.35,.40],[.46,.46],[.5,.5]]),
+  bolt:  ()=>symmetric([[.5,0],[.74,.22],[.30,.36],[.5,.5]]),
+  /* 八卦 S 线：大弧度的 S，上下各一个大弯（尾部收得慢一点，看得清） */
+  s8:    ()=>symmetric(sample(t=>bezier([.5,0],[.66,.20],[.96,.34],[.5,.5],t), 72))
+};
+
+const SHAPES = {
+  rect:  {name:'长方形', type:'poly', box:{x:14,y:32,w:92,h:56}, vb:'0 24 120 72'},
+  square:{name:'正方形', type:'poly', box:{x:21,y:21,w:78,h:78}, vb:'0 13 120 94'},
+  circle:{name:'圆形',  type:'round', cx:60, cy:60, r:39,        vb:'0 13 120 94'}
+};
+
+/* 一列一种图形，每种 2 个分法，竖着排 */
+const GROUPS = [
+  {shape:'rect',   cuts:['wave','zline']},
+  {shape:'square', cuts:['stair','zig']},
+  {shape:'circle', cuts:['bolt','s8']}
+];
+
+/* ---------- 两块（互为 180° 旋转） ---------- */
+function buildFig(shapeKey, cutKey){
+  const S = SHAPES[shapeKey];
+  const map = S.type === 'poly'
+    ? p => [S.box.x + p[0]*S.box.w, S.box.y + p[1]*S.box.h]
+    : p => [S.cx - S.r + 2*S.r*p[0], S.cy - S.r + 2*S.r*p[1]];
+
+  const cut = CUTS[cutKey]().map(map);
+  let a, b, center;
+
+  if(S.type === 'poly'){
+    const {x,y,w,h} = S.box;
+    a = cut.concat([[x+w, y+h], [x+w, y]]);
+    b = cut.slice().reverse().concat([[x, y], [x, y+h]]);
+    center = [x + w/2, y + h/2];
+  }else{
+    a = cut.concat(arcPts(S.cx, S.cy, S.r, 90, -90, 80));
+    b = cut.slice().reverse().concat(arcPts(S.cx, S.cy, S.r, -90, -270, 80));
+    center = [S.cx, S.cy];
+  }
+  return { a, b, center };
+}
+
+function outlinePath(shapeKey){
+  const S = SHAPES[shapeKey];
+  if(S.type === 'poly'){
+    const {x,y,w,h} = S.box;
+    return 'M'+x+','+y+'H'+(x+w)+'V'+(y+h)+'H'+x+'Z';
+  }
+  const r = S.r, cx = S.cx, cy = S.cy;
+  return 'M'+(cx-r)+','+cy+'a'+r+','+r+' 0 1,0 '+(2*r)+',0a'+r+','+r+' 0 1,0 '+(-2*r)+',0Z';
+}
+
+function bboxCenter(p){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const q of p){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
+  return [(x0+x1)/2, (y0+y1)/2];
+}
+
+/* ---------- 卡片：框里只有图形 ---------- */
+const cards = [];
+
+function makeCard(shapeKey, cutKey, i){
+  const S = SHAPES[shapeKey];
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-label', S.name + '的一种不规则分法');
+  card.style.animationDelay = (i*60) + 'ms';
+  card.innerHTML = '<div class="stage"><svg viewBox="'+S.vb+'"></svg></div>'+
+                   '<div class="stamp">完全重合</div>';
+
+  const svg = card.querySelector('svg');
+  const {a,b,center} = buildFig(shapeKey, cutKey);
+  const ghost = el('path', {d:outlinePath(shapeKey), class:'ghost'});
+  const p1 = el('path', {d:toPath(a), class:'part p1'});
+  const p2 = el('path', {d:toPath(b), class:'part p2'});
+  svg.appendChild(ghost); svg.appendChild(p1); svg.appendChild(p2);
+
+  const obj = {
+    el:card, p1, p2,
+    S: center, c2: bboxCenter(b),
+    busy:false, done:false, run:0
+  };
+  const fire = () => toggle(obj);
+  card.addEventListener('click', fire);
+  card.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fire(); }
+  });
+  cards.push(obj);
+  return card;
+}
+
+/* ---------- 翻转动画 ---------- */
+function pose(card, q){
+  const dx = 2*(card.S[0] - card.c2[0]);
+  const dy = 2*(card.S[1] - card.c2[1]);
+  card.p2.setAttribute('transform',
+    'translate('+f(dx*q)+' '+f(dy*q)+') rotate('+f(180*q)+' '+f(card.c2[0])+','+f(card.c2[1])+')');
+}
+
+function spin(card, from, to, dur, run){
+  return new Promise(res => {
+    const t0 = performance.now();
+    (function step(t){
+      if(run !== card.run){ res(); return; }          // 中途被"复原"打断
+      const k = Math.min(1, (t - t0)/dur);
+      const e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2;
+      pose(card, from + (to - from) * e);
+      if(k < 1) requestAnimationFrame(step); else res();
+    })(performance.now());
+  });
+}
+
+async function toggle(card){
+  if(card.busy) return;
+
+  if(card.done){
+    card.busy = true; const run = ++card.run;
+    await spin(card, 1, 0, 480, run);
+    if(run !== card.run) return;
+    card.p2.removeAttribute('transform');
+    card.p2.style.opacity = '';
+    card.el.classList.remove('live','done');
+    card.done = false; card.busy = false;
+    return;
+  }
+
+  card.busy = true; const run = ++card.run;
+  card.el.classList.add('live');
+  await spin(card, 0, 1, 1250, run);
+  if(run !== card.run) return;
+
+  card.p2.style.opacity = '.5';
+  card.el.classList.add('done');
+  card.busy = false; card.done = true;
+}
+
+function resetAll(){
+  cards.forEach(c => {
+    c.run++;
+    c.p2.removeAttribute('transform');
+    c.p2.style.opacity = '';
+    c.el.classList.remove('live','done');
+    c.done = false; c.busy = false;
+  });
+}
+
+/* ---------- 构建 ---------- */
+const cols = sel('cols');
+let idx = 0;
+GROUPS.forEach(g => {
+  const col = document.createElement('section');
+  col.className = 'col';
+  const h = document.createElement('h2');
+  h.textContent = SHAPES[g.shape].name;
+  col.appendChild(h);
+
+  const stack = document.createElement('div');
+  stack.className = 'stack';
+  g.cuts.forEach(cutKey => stack.appendChild(makeCard(g.shape, cutKey, idx++)));
+  col.appendChild(stack);
+  cols.appendChild(col);
+});
+
+sel('reset').addEventListener('click', resetAll);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') resetAll(); });
+</script>
+</body>
+</html>
